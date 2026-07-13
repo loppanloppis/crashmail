@@ -1632,11 +1632,19 @@ bool HandleNetmail(struct MemMessage *mm)
       }
 
       time(&t);
-      tp = localtime(&t);
+
+      /*
+       * Write Via timestamps in UTC and include the timezone marker.
+       * Some systems parse the optional timezone field and may otherwise
+       * mis-handle Via lines without it.
+       *
+       * modified on 2026-07-13, PL
+       */
+      tp = gmtime(&t);
 
       Print4D(&tmproute->Aka->Node,buf2);
 
-      sprintf(buf,"\x01Via %s @%04u%02u%02u.%02u%02u%02u CrashMail II/" OS_PLATFORM_NAME " " VERSION "\x0d",
+      sprintf(buf,"\x01Via %s @%04u%02u%02u.%02u%02u%02u.UTC CrashMail II/" OS_PLATFORM_NAME " " VERSION "\x0d",
          buf2,
          tp->tm_year+1900,
          tp->tm_mon+1,
