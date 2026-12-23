@@ -122,15 +122,25 @@ bool ReadStats(char *file)
    struct DiskNodeStats dnstat;
    uint32_t c,num;
    osFile fh;
-   char buf[5];
+   char buf[4];
+   uint32_t bytes;
 
    if(!(fh=osOpen(file,MODE_OLDFILE)))
       return(TRUE); /* No reason for exiting */
 
-   osRead(fh,buf,4);
-   buf[4]=0;
+   bytes=osRead(fh,buf,sizeof(buf));
+   if(bytes == 0)
+   {
+      osSeek(fh,0,OFFSET_END);
+      if(osFTell(fh) == 0)
+      {
+         LogWrite(1,SYSTEMINFO,"Stats file %s is empty, starting with fresh statistics",file);
+         osClose(fh);
+         return(TRUE);
+      }
+   }
 
-   if(strcmp(buf,STATS_IDENTIFIER)!=0)
+   if(bytes != sizeof(buf) || memcmp(buf,STATS_IDENTIFIER,sizeof(buf)) != 0)
    {
       LogWrite(1,SYSTEMERR,"Unknown format of stats file %s, exiting...",file);
       osClose(fh);
